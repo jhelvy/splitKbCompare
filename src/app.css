@@ -1,0 +1,37 @@
+/* Global dark theme — ported from includes/style.css */
+*, *::before, *::after {
+	box-sizing: border-box;
+}
+
+html, body {
+	margin: 0;
+	padding: 0;
+	background: #000;
+	color: #999;
+	font-family: Exo, sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+	font-family: Exo, sans-serif;
+}
+
+a {
+	color: #999;
+	text-decoration: none;
+}
+
+a:hover, a:focus {
+	color: #fff;
+	text-decoration: underline;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+	accent-color: #999;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #111; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #555; }

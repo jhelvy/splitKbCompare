@@ -1,0 +1,61 @@
+<script lang="ts">
+	import { page } from '$app/stores';
+
+	const links = [
+		{ href: '/compare', label: 'Compare' },
+		{ href: '/keyboards', label: 'Keyboards' },
+		{ href: '/about', label: 'About' }
+	];
+</script>
+
+<nav class="navbar">
+	<a class="brand" href="/compare">
+		<img src="/favicon.png" alt="" class="brand-icon" />
+		<span>Split Keyboard Compare</span>
+	</a>
+	<ul class="nav-links">
+		{#each links as { href, label }}
+			<li>
+				<a {href} class:active={$page.url.pathname === href}>{label}</a>
+			</li>
+		{/each}
+	</ul>
+</nav>
+
+<style>
+	.navbar {
+		display: flex;
+		align-items: center;
+		gap: 1.5rem;
+		padding: 0.6rem 1.2rem;
+		background: #111;
+		border-bottom: 1px solid #222;
+		font-family: Exo, sans-serif;
+		font-size: 18px;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: #fff;
+		text-decoration: none;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.brand:hover { color: #fff; }
+	.brand-icon { height: 28px; width: auto; }
+	.nav-links {
+		display: flex;
+		gap: 1rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.nav-links a {
+		color: #999;
+		text-decoration: none;
+		padding: 0.2rem 0.4rem;
+	}
+	.nav-links a:hover,
+	.nav-links a.active { color: #fff; }
+</style>
