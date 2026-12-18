@@ -31,8 +31,14 @@
 	<section>
 		<h3>Features</h3>
 		<p>
-			Click the "Download Overlay PDF" button to download a printable PDF of the true-to-scale
-			keyboard layouts (A4 or Letter sizes).
+			Select keyboards to overlay them at true scale, each in its own color and labelled with its
+			name. Switch between the right half and the mirrored left half.
+		</p>
+		<p>
+			Click "Download Overlay PDF" to get a printable, true-to-scale PDF of the selected layouts (A4
+			or Letter, current half or both halves, color or black lines). Print it at 100% / actual size
+			and check that the scale bar measures 5 cm. Each selected keyboard can also be downloaded as
+			its own PDF.
 		</p>
 		<p>Filter the keyboard list by:</p>
 		<ul>
@@ -48,26 +54,33 @@
 	<section>
 		<h3>Under the Hood</h3>
 		<p>
-			This is a static SvelteKit app — all image compositing happens in the browser via the Canvas
-			API. No server required. Keyboard layout PNGs are colorized and overlaid in real time as you
-			select keyboards.
+			This is a static
+			<a href="https://svelte.dev/docs/kit" target="_blank" rel="noopener">SvelteKit</a> app: everything
+			runs in your browser and no server is needed.
 		</p>
 		<p>
-			The original app was built with
-			<a href="https://shiny.posit.co/" target="_blank" rel="noopener">R Shiny</a>
-			and used the
+			Each keyboard is a vector SVG drawing in millimetres, and every drawing shares the same
+			origin: the center of the right-half J key. Because of that, layouts line up without any
+			manual alignment. The overlay is drawn as SVG, name labels and their leader lines are placed
+			automatically in the free space around the drawings, and PDFs are generated in the browser
+			as vector graphics at exact scale.
+		</p>
+		<p>
+			The original 2020 version was an
+			<a href="https://shiny.posit.co/" target="_blank" rel="noopener">R Shiny</a> app that
+			composited PNG images with the
 			<a
 				href="https://cran.r-project.org/web/packages/magick/vignettes/intro.html"
 				target="_blank"
 				rel="noopener">magick</a
 			>
-			library for image processing.
+			package.
 		</p>
 		<p>
 			<a href="https://github.com/jhelvy/splitKbCompare" target="_blank" rel="noopener"
 				>Open source on GitHub</a
 			>
-			· Copyright &copy; 2020 John Helveston · MIT License
+			· Copyright &copy; 2026 John Helveston · MIT License
 		</p>
 	</section>
 

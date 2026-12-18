@@ -39,7 +39,8 @@ splitKbCompare-static/
 │       └── utils/
 │           ├── colors.ts               # 20-color PALETTE array; getKeyboardColor(index)
 │           ├── filters.ts              # FilterState type, filterKeyboards(), sortKeyboards()
-│           ├── overlay.ts              # loadKeyboardSvg(s)(), buildOverlaySvg(), FRAME
+│           ├── overlay.ts              # loadKeyboardSvg(s)(), placeLabels(), buildOverlaySvg(), FRAME
+│           ├── labels.ts               # Automatic name-label + leader placement (raster grid, greedy)
 │           └── pdf.ts                  # buildOverlayPdf(): true-scale vector PDF
 ├── static/
 │   ├── data/keyboards.csv              # Keyboard database (63 active rows)
@@ -61,9 +62,10 @@ splitKbCompare-static/
 
 1. **Filter** — `FilterPanel` updates `filterState` store; `filterKeyboards()` in `filters.ts` applies range, one-var, and multi-var filters (AND'd together, matching R logic)
 2. **Select** — `KeyboardList` toggles keyboard IDs in `selectedIds` store; color dots use `getKeyboardColor(index)` from the 20-color palette
-3. **Overlay** — `SvgOverlay` fetches `/images/svg/{id}.svg` for the selected keyboards (cached) and renders `buildOverlaySvg()` from `overlay.ts`: each keyboard is a `<g>` coloured via `color`/`currentColor`, mirrored with `scale(-1 1)` for the left half, plus a legend and a 5 cm scale bar
+3. **Overlay** — `SvgOverlay` fetches `/images/svg/{id}.svg` for the selected keyboards (cached) and renders `buildOverlaySvg()` from `overlay.ts`: each keyboard is a `<g>` coloured via `color`/`currentColor`, mirrored with `scale(-1 1)` for the left half, plus name labels and a 5 cm scale bar
 4. **URL bookmarking** — `/compare` reads `?keyboards=id1;id2` on load and writes it on selection change via `goto()`
-5. **Print** — `buildOverlayPdf()` renders the same SVG (print mode) with svg2pdf.js, frame 265×200 mm centred on a landscape A4/Letter page at true scale; individual PDFs use the same function with one keyboard
+5. **Labels** — `placeLabels()` rasterizes each drawing to a 1 mm grid over `FRAME` (cached per keyboard), then `layoutLabels()` in `labels.ts` picks anchor points on each keyboard's lines far from the other keyboards and places the name in open space outside the drawings (gaps between keys count as inside), joined by a straight leader. Greedy, hardest keyboard first; cost = leader length + penalties for crossing lines, leaders and labels. Runs in view coordinates, so text is never mirrored; re-runs on selection/half change and separately for print (different font)
+6. **Print** — `buildOverlayPdf()` renders the same SVG (print mode) with svg2pdf.js, frame 265×200 mm centred on a landscape A4/Letter page at true scale; individual PDFs use the same function with one keyboard
 
 ## Keyboard SVG Convention
 
@@ -72,7 +74,7 @@ Every `static/images/svg/{id}.svg` follows one convention, so drawings from any 
 - Units are millimetres; `width`/`height` in mm, so the file opens at true size
 - Origin (0, 0) is the centre of the **right-half J key** (the `+` crosshair in overlays.ai)
 - Right half only; the left half is drawn by mirroring about x = 0
-- Line art only: no labels, no colours. `stroke="currentColor"`; solid marks (e.g. "R" encoder marks) use `fill="currentColor"`; light background fills are dropped
+- Line art only: no labels (placed at runtime), no colours. `stroke="currentColor"`; solid marks (e.g. "R" encoder marks) use `fill="currentColor"`; light background fills are dropped
 - Ids inside a file are prefixed with the keyboard id (safe to inline several together)
 
 `FRAME` in `overlay.ts` (x −104…161, y −83…117 mm) is the visible area; all current keyboards fit inside it.

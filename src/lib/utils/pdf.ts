@@ -2,7 +2,7 @@
 // centred on a landscape page, one page per half. Browser only.
 
 import type { jsPDF } from 'jspdf';
-import { buildOverlaySvg, loadKeyboardSvgs, FRAME, type Half, type OverlayItem } from './overlay';
+import { buildOverlaySvg, loadKeyboardSvgs, placeLabels, FRAME, type Half, type OverlayItem } from './overlay';
 
 export interface PdfOptions {
 	pageSize: 'a4' | 'letter';
@@ -28,7 +28,8 @@ export async function buildOverlayPdf(items: OverlayItem[], opts: PdfOptions): P
 		for (let i = 0; i < opts.halves.length; i++) {
 			const half = opts.halves[i];
 			if (i > 0) pdf.addPage(opts.pageSize, 'landscape');
-			host.innerHTML = buildOverlaySvg(items, shapes, { half, mode: 'print' });
+			const labels = await placeLabels(items, shapes, half, 'print');
+			host.innerHTML = buildOverlaySvg(items, shapes, { half, mode: 'print', labels });
 			await pdf.svg(host.firstElementChild as SVGSVGElement, {
 				x: (pw - FRAME.w) / 2,
 				y: (ph - FRAME.h) / 2,
