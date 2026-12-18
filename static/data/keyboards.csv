@@ -32,7 +32,7 @@ keyseebee,44,44,Keyseebee,1,0,0,3,Aggressive,0,0,0,0,1,0,1,1,0,1,0,1,https://git
 kimiko,58,60,Kimiko,1,1,0,4,Aggressive,0,1,0,0,1,0,1,0,0,1,0,1,https://github.com/Keycapsss/Kimiko,https://keycapsss.com/keyboard-parts/pcb/139/kimiko-split-keyboard-pcb,/pdf/a4/kimiko.pdf,/pdf/letter/kimiko.pdf
 kyria,46,50,Kyria,1,0,0,3,Aggressive,0,1,0,0,1,1,1,1,1,1,0,0,https://github.com/splitkb/kyria,https://splitkb.com/,/pdf/a4/kyria.pdf,/pdf/letter/kyria.pdf
 lily58,58,58,Lily58,1,1,0,4,Moderate,0,0,0,0,1,0,1,1,0,1,0,1,https://github.com/kata0510/Lily58,NA,/pdf/a4/lily58.pdf,/pdf/letter/lily58.pdf
-lotus58,58,58,Lotus58,1,1,0,4,Moderate,0,0,0,0,1,0,1,1,0,1,0,1,https://github.com/TweetyDaBird/Lotus58,NA,/pdf/a4/lotus58.pdf,/pdf/letter/lotus58.pdf
+lotus58,58,58,Lotus58,0,1,0,4,Moderate,0,0,0,0,1,0,1,1,0,1,0,1,https://github.com/TweetyDaBird/Lotus58,NA,/pdf/a4/lotus58.pdf,/pdf/letter/lotus58.pdf
 microdox,36,36,Microdox,1,0,0,3,Moderate,0,0,0,0,1,0,1,1,1,1,0,1,https://github.com/boardsource/microdox-goodies,https://boardsource.xyz/store/5f2e7e4a2902de7151494f92,/pdf/a4/microdox.pdf,/pdf/letter/microdox.pdf
 minidox,36,36,Minidox,1,0,0,3,Moderate,0,0,0,0,1,1,1,0,0,1,0,1,https://github.com/dotdash32/Cases/tree/master/Minidox,https://falba.tech/customize-your-keyboard/,/pdf/a4/minidox.pdf,/pdf/letter/minidox.pdf
 mitosis,46,46,Mitosis,1,0,0,3,Aggressive,0,0,1,0,1,0,1,0,0,1,0,1,https://github.com/joric/mitosis-hardware/tree/joric_kicad,NA,/pdf/a4/mitosis.pdf,/pdf/letter/mitosis.pdf

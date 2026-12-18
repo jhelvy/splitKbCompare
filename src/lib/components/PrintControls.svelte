@@ -20,10 +20,11 @@
 		tmpCanvas.width = 1566;
 		tmpCanvas.height = 1180;
 
-		// Scale bar in scale.png is 307px = 5cm, so 1px = 50/307 mm
-		const mmPerPx = 50 / 307;
-		const imgW = tmpCanvas.width * mmPerPx;  // ~255mm
-		const imgH = tmpCanvas.height * mmPerPx; // ~192mm
+		// Scale bar in scale.png is 295px = 5cm (ticks every 59px), so 1px = 50/295 mm.
+		// Matches the overlays.ai artboard: 1566px across 751.181pt (265.0mm).
+		const mmPerPx = 50 / 295;
+		const imgW = tmpCanvas.width * mmPerPx;  // ~265mm
+		const imgH = tmpCanvas.height * mmPerPx; // ~200mm
 
 		const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: pageSize });
 
