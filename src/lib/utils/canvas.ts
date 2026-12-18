@@ -13,12 +13,15 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 // Pre-load all keyboard images into a map
 export async function loadAllImages(ids: string[]): Promise<Map<string, HTMLImageElement>> {
 	const allIds = ['scale', 'border', ...ids];
-	const entries = await Promise.all(
+	const results = await Promise.allSettled(
 		allIds.map(async (id) => {
 			const img = await loadImage(`/images/png/${id}.png`);
 			return [id, img] as [string, HTMLImageElement];
 		})
 	);
+	const entries = results
+		.filter((r): r is PromiseFulfilledResult<[string, HTMLImageElement]> => r.status === 'fulfilled')
+		.map((r) => r.value);
 	return new Map(entries);
 }
 
@@ -38,14 +41,12 @@ export function colorizeImage(img: HTMLImageElement, color: string): HTMLCanvasE
 
 export interface ComposeOptions {
 	half?: 'left' | 'right' | 'both';
+	print?: boolean; // true = black lines on transparent background
 }
 
 // Compose the overlay image on a canvas element
-// Mirrors R's getImageOverlayColor pipeline:
-// 1. Black background
-// 2. Draw scale.png colorized white
-// 3. For each keyboard id: colorize + draw
-// 4. Draw border.png (white) on top
+// Screen mode: black background, each keyboard colorized, scale/border white
+// Print mode:  transparent background, all lines black
 export function composeOverlay(
 	canvas: HTMLCanvasElement,
 	selectedIds: string[],
@@ -56,15 +57,18 @@ export function composeOverlay(
 	const border = imageCache.get('border');
 	if (!scale || !border) return;
 
+	const print = options.print ?? false;
 	const ctx = canvas.getContext('2d')!;
 	const W = canvas.width;
 	const H = canvas.height;
 
 	ctx.clearRect(0, 0, W, H);
 
-	// Black background
-	ctx.fillStyle = '#000000';
-	ctx.fillRect(0, 0, W, H);
+	if (!print) {
+		// Screen: black background
+		ctx.fillStyle = '#000000';
+		ctx.fillRect(0, 0, W, H);
+	}
 
 	// Flip for right half
 	const half = options.half ?? 'both';
@@ -74,22 +78,22 @@ export function composeOverlay(
 		ctx.scale(-1, 1);
 	}
 
-	// Draw scale (white)
-	const scaleColored = colorizeImage(scale, '#FFFFFF');
+	// Draw scale
+	const scaleColored = colorizeImage(scale, print ? '#000000' : '#FFFFFF');
 	ctx.drawImage(scaleColored, 0, 0, W, H);
 
-	// Draw each keyboard with its color
+	// Draw each keyboard
 	selectedIds.forEach((id, i) => {
 		const img = imageCache.get(id);
 		if (!img) return;
-		const color = getKeyboardColor(i);
+		const color = print ? '#000000' : getKeyboardColor(i);
 		const colored = colorizeImage(img, color);
 		ctx.globalCompositeOperation = 'source-over';
 		ctx.drawImage(colored, 0, 0, W, H);
 	});
 
-	// Draw border (white) on top
-	const borderColored = colorizeImage(border, '#FFFFFF');
+	// Draw border
+	const borderColored = colorizeImage(border, print ? '#000000' : '#FFFFFF');
 	ctx.globalCompositeOperation = 'source-over';
 	ctx.drawImage(borderColored, 0, 0, W, H);
 

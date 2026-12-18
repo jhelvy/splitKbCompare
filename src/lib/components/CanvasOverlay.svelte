@@ -13,9 +13,17 @@
 		// Load all keyboard images upfront
 		const res = await fetch('/data/keyboards.csv');
 		const text = await res.text();
-		const lines = text.trim().split('\n').slice(1);
+		const lines = text.trim().split('\n');
+		const headers = lines[0].split(',');
+		const idIdx = headers.indexOf('id');
+		const includeIdx = headers.indexOf('include');
 		allKbIds = lines
-			.map((l) => l.split(',')[0])
+			.slice(1)
+			.filter((l) => {
+				const cols = l.split(',');
+				return cols[includeIdx]?.trim() === '1';
+			})
+			.map((l) => l.split(',')[idIdx])
 			.filter(Boolean);
 
 		try {
@@ -39,8 +47,8 @@
 	{/if}
 	<canvas
 		bind:this={canvas}
-		width={1600}
-		height={560}
+		width={1566}
+		height={1180}
 		class:hidden={loading}
 	></canvas>
 </div>
@@ -48,17 +56,19 @@
 <style>
 	.canvas-wrap {
 		flex: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		min-width: 0;
+		min-height: 0;
+		position: relative;
 		background: #000;
 		overflow: hidden;
-		min-height: 200px;
 	}
 	canvas {
-		max-width: 100%;
-		max-height: 100%;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		object-fit: contain;
+		object-position: left top;
 	}
 	.hidden { display: none; }
 	.loading {

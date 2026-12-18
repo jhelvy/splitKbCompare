@@ -17,8 +17,13 @@
 		const [pw, ph] = isA4 ? [297, 210] : [279.4, 215.9];
 
 		const tmpCanvas = document.createElement('canvas');
-		tmpCanvas.width = 1600;
-		tmpCanvas.height = 560;
+		tmpCanvas.width = 1566;
+		tmpCanvas.height = 1180;
+
+		// Scale bar in scale.png is 307px = 5cm, so 1px = 50/307 mm
+		const mmPerPx = 50 / 307;
+		const imgW = tmpCanvas.width * mmPerPx;  // ~255mm
+		const imgH = tmpCanvas.height * mmPerPx; // ~192mm
 
 		const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: pageSize });
 
@@ -26,15 +31,13 @@
 			pages === 'separate' ? ['left', 'right'] : [half];
 
 		halves.forEach((h, i) => {
-			composeOverlay(tmpCanvas, $selectedIds, $imageCache, { half: h });
+			composeOverlay(tmpCanvas, $selectedIds, $imageCache, { half: h, print: true });
 			const dataUrl = tmpCanvas.toDataURL('image/png');
 			if (i > 0) pdf.addPage([pw, ph], 'landscape');
-			// Center the image on the page with margins
-			const margin = 8;
-			const imgW = pw - margin * 2;
-			const imgH = (tmpCanvas.height / tmpCanvas.width) * imgW;
+			// Center at true scale on the page
+			const xOffset = (pw - imgW) / 2;
 			const yOffset = (ph - imgH) / 2;
-			pdf.addImage(dataUrl, 'PNG', margin, yOffset, imgW, imgH);
+			pdf.addImage(dataUrl, 'PNG', xOffset, yOffset, imgW, imgH);
 		});
 
 		pdf.save(`splitkb-compare-${$selectedIds.join('-')}.pdf`);
@@ -96,9 +99,12 @@
 
 <style>
 	.print-controls {
+		width: 200px;
+		flex-shrink: 0;
 		padding: 0.75rem;
 		background: #111;
-		border-top: 1px solid #222;
+		border-left: 1px solid #222;
+		overflow-y: auto;
 	}
 	h4 {
 		font-family: Exo, sans-serif;

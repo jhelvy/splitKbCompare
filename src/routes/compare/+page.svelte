@@ -43,10 +43,8 @@
 <div class="compare-layout">
 	<FilterPanel />
 	<KeyboardList keyboards={filteredKeyboards} />
-	<div class="right-pane">
-		<CanvasOverlay />
-		<PrintControls />
-	</div>
+	<CanvasOverlay />
+	<PrintControls />
 </div>
 
 <style>
@@ -55,11 +53,5 @@
 		flex: 1;
 		overflow: hidden;
 		height: calc(100vh - 48px - 32px); /* subtract navbar + footer */
-	}
-	.right-pane {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-		overflow: hidden;
 	}
 </style>

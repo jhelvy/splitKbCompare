@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { filterState } from '$lib/stores/compareStore';
 	import type { FilterState } from '$lib/utils/filters';
+	import RangeSlider from './RangeSlider.svelte';
+
+	let open = true;
 
 	// Reactive copies for two-way binding
 	let numKeysMin: number;
@@ -35,39 +38,35 @@
 	];
 </script>
 
-<aside class="filter-panel">
-	<h4>Filters</h4>
+<aside class="filter-panel" class:collapsed={!open}>
+	<div class="panel-header">
+		{#if open}<h4>Filters</h4>{/if}
+		<button class="toggle-btn" on:click={() => (open = !open)} title={open ? 'Hide filters' : 'Show filters'}>
+			{#if open}
+				&#x00AB;
+			{:else}
+				&#x2630;
+			{/if}
+		</button>
+	</div>
 
+{#if open}
 	<div class="filter-group">
 		<span class="control-label">Number of Keys: {numKeysMin}–{numKeysMax}</span>
-		<div class="range-row">
-			<input
-				type="range" min="10" max="120" step="1"
-				bind:value={numKeysMin}
-				on:input={() => update({ numKeys: [numKeysMin, numKeysMax] })}
-			/>
-			<input
-				type="range" min="10" max="120" step="1"
-				bind:value={numKeysMax}
-				on:input={() => update({ numKeys: [numKeysMin, numKeysMax] })}
-			/>
-		</div>
+		<RangeSlider
+			min={10} max={120} step={1}
+			low={numKeysMin} high={numKeysMax}
+			on:change={(e) => update({ numKeys: [e.detail.low, e.detail.high] })}
+		/>
 	</div>
 
 	<div class="filter-group">
 		<span class="control-label">Number of Rows: {numRowsMin}–{numRowsMax}</span>
-		<div class="range-row">
-			<input
-				type="range" min="1" max="6" step="1"
-				bind:value={numRowsMin}
-				on:input={() => update({ numRows: [numRowsMin, numRowsMax] })}
-			/>
-			<input
-				type="range" min="1" max="6" step="1"
-				bind:value={numRowsMax}
-				on:input={() => update({ numRows: [numRowsMin, numRowsMax] })}
-			/>
-		</div>
+		<RangeSlider
+			min={1} max={6} step={1}
+			low={numRowsMin} high={numRowsMax}
+			on:change={(e) => update({ numRows: [e.detail.low, e.detail.high] })}
+		/>
 	</div>
 
 	<div class="filter-group">
@@ -171,7 +170,9 @@
 			</label>
 		</div>
 	</div>
+{/if}
 </aside>
+
 
 <style>
 	.filter-panel {
@@ -181,13 +182,41 @@
 		min-width: 200px;
 		max-width: 220px;
 		overflow-y: auto;
+		transition: min-width 0.2s, max-width 0.2s, padding 0.2s;
+	}
+	.filter-panel.collapsed {
+		min-width: 0;
+		max-width: 40px;
+		padding: 0.5rem;
+		overflow: hidden;
+	}
+	.panel-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 0.75rem;
+	}
+	.collapsed .panel-header {
+		margin-bottom: 0;
+		justify-content: center;
 	}
 	h4 {
 		font-family: Exo, sans-serif;
 		font-size: 16px;
 		color: #fff;
-		margin: 0 0 0.75rem;
+		margin: 0;
 	}
+	.toggle-btn {
+		background: none;
+		border: none;
+		color: #999;
+		cursor: pointer;
+		font-size: 14px;
+		padding: 2px 4px;
+		line-height: 1;
+		flex-shrink: 0;
+	}
+	.toggle-btn:hover { color: #fff; }
 	.filter-group {
 		margin-bottom: 1rem;
 	}
@@ -198,16 +227,7 @@
 		color: #fff;
 		margin-bottom: 0.3rem;
 	}
-	.range-row {
-		display: flex;
-		flex-direction: column;
-		gap: 0.2rem;
-	}
-	input[type="range"] {
-		width: 100%;
-		accent-color: #999;
-	}
-	.check-group {
+.check-group {
 		display: flex;
 		flex-direction: column;
 		gap: 0.2rem;
