@@ -30,4 +30,8 @@
 		color: #fff;
 		margin: 0 0 0.75rem;
 	}
+	@media (max-width: 760px) {
+		.keyboards-page { padding: 0.75rem; }
+		.keyboards-page :global(.search-box) { width: 100%; }
+	}
 </style>

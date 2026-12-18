@@ -23,14 +23,16 @@ splitKbCompare-static/
 │   │   ├── +page.svelte               # Root: redirects to /compare
 │   │   ├── compare/+page.svelte       # Main page: filters + keyboard list + overlay + print
 │   │   ├── keyboards/+page.svelte     # Sortable/searchable data table
+│   │   ├── add/+page.svelte           # Add a keyboard: upload SVG, click J/K, download SVG + CSV row
 │   │   └── about/+page.svelte         # Static about content
 │   └── lib/
 │       ├── components/
-│       │   ├── Navbar.svelte           # Top nav (Compare / Keyboards / About)
+│       │   ├── Navbar.svelte           # Top nav (Compare / Keyboards / Add / About)
 │       │   ├── FilterPanel.svelte      # Sidebar filters (range sliders + checkboxes)
 │       │   ├── KeyboardList.svelte     # Checkbox list with color dots, sort, select-all
 │       │   ├── SvgOverlay.svelte       # Inline SVG overlay of the selected keyboards
 │       │   ├── PrintControls.svelte    # Right/left view toggle + PDF export (overlay + individual)
+│       │   ├── SvgPicker.svelte        # /add: shows an uploaded SVG (shadow DOM), zoom/pan, click to pick points
 │       │   └── KeyboardsTable.svelte   # Click-to-sort table with search
 │       ├── data/
 │       │   └── keyboards.ts            # Keyboard type + CSV parser + loadKeyboards()
@@ -41,6 +43,7 @@ splitKbCompare-static/
 │           ├── filters.ts              # FilterState type, filterKeyboards(), sortKeyboards()
 │           ├── overlay.ts              # loadKeyboardSvg(s)(), placeLabels(), buildOverlaySvg(), FRAME
 │           ├── labels.ts               # Automatic name-label + leader placement (raster grid, greedy)
+│           ├── normalize.ts            # /add: in-browser normalization (paint, J/K placement, key snapping, svgo)
 │           └── pdf.ts                  # buildOverlayPdf(): true-scale vector PDF
 ├── static/
 │   ├── data/keyboards.csv              # Keyboard database (63 active rows)
@@ -107,7 +110,15 @@ Every `static/images/svg/{id}.svg` follows one convention, so drawings from any 
 ## Adding a New Keyboard
 
 1. Add a row to `static/data/keyboards.csv` with `include = 1`
-2. Add `static/images/svg/{id}.svg` following the convention above (today: add a group to overlays.ai and regenerate; planned: an in-browser `/add` page that aligns an uploaded SVG from two clicks on the J and K keys)
+2. Add `static/images/svg/{id}.svg` following the convention above. Either use the `/add` page or add a group to overlays.ai and regenerate
+
+### The /add page
+
+- Upload any SVG (editor export, KLE, ergogen, PCB outline). `parseUpload()` sanitizes it (no scripts, event handlers or external links) and reads its physical size from `width`/`height` units when present (mm/cm/in/pt/pc; px is assumed 96/in and flagged)
+- The user clicks the right-half J and K key centres (or F and D with "left half", which mirrors). `snapToKey()` renders all outlines around the click, flood-fills the enclosed region and fits a minimum-area rectangle: key centre plus tilt, whatever the file's structure. The drawing is rotated to square the J key by default
+- Scale: file units, or a key pitch (19.05 MX / 18 Choc / custom) applied to the J→K horizontal distance (the vertical offset is column stagger)
+- `normalizeUpload()` resolves paint with `getComputedStyle` (classes, `<style>`, inheritance), applies the same dark-ink/light-tint rule as `normalize-svgs.mjs`, optionally trims shapes left of an x in mm (files with both halves) and draws fills as outlines, then runs svgo (browser build) to bake the transform and prefix ids
+- Output: `{id}.svg` download, the CSV row (columns from the live CSV header), and a prefilled GitHub issue (`REPO` constant in the page)
 
 ## Color Palette
 

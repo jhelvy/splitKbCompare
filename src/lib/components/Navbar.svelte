@@ -4,6 +4,7 @@
 	const links = [
 		{ href: '/compare', label: 'Compare' },
 		{ href: '/keyboards', label: 'Keyboards' },
+		{ href: '/add', label: 'Add' },
 		{ href: '/about', label: 'About' }
 	];
 </script>
@@ -58,4 +59,11 @@
 	}
 	.nav-links a:hover,
 	.nav-links a.active { color: #fff; }
+	@media (max-width: 760px) {
+		.navbar { gap: 0.6rem; padding: 0.5rem 0.75rem; font-size: 15px; flex-wrap: wrap; }
+		.nav-links { gap: 0.4rem; }
+	}
+	@media (max-width: 480px) {
+		.brand span { display: none; }
+	}
 </style>

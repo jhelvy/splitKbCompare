@@ -51,6 +51,11 @@ export interface LayoutOptions {
 const RES = 2; // px per mm when rasterizing; cells are 1 mm
 const masks = new Map<string, Promise<Uint8Array | null>>();
 
+// Drop cached grids for a keyboard whose drawing changed (the /add page preview)
+export function forgetMask(id: string) {
+	for (const key of masks.keys()) if (key.startsWith(`${id}|`)) masks.delete(key);
+}
+
 // 1 mm occupancy grid of one keyboard drawing over the frame. Browser only.
 export function keyboardMask(id: string, markup: string, frame: Frame): Promise<Uint8Array | null> {
 	const key = `${id}|${frame.x},${frame.y},${frame.w},${frame.h}`;

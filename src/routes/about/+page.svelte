@@ -97,6 +97,12 @@
 			>
 			if you'd like to add a keyboard or report a bug.
 		</p>
+		<p>
+			To add a keyboard, use the <a href="/add">Add</a> page. Upload an SVG drawing of it from any
+			source, then click the J and K keys. The page scales and aligns the drawing to the site's
+			convention and previews it next to existing keyboards. It then gives you the SVG file and the
+			data row, ready to send as an issue or pull request.
+		</p>
 	</section>
 </div>
 

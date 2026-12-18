@@ -54,4 +54,31 @@
 		overflow: hidden;
 		height: calc(100vh - 48px - 32px); /* subtract navbar + footer */
 	}
+
+	/* Phones: one column, the overlay on top at the frame's aspect ratio */
+	@media (max-width: 760px) {
+		.compare-layout {
+			flex-direction: column;
+			height: auto;
+			overflow: visible;
+		}
+		.compare-layout :global(.overlay-wrap) {
+			order: -1;
+			flex: none;
+			height: calc(100vw * 200 / 265);
+		}
+		.compare-layout :global(.filter-panel),
+		.compare-layout :global(.keyboard-list),
+		.compare-layout :global(.print-controls) {
+			min-width: 0;
+			max-width: none;
+			width: auto;
+			border-right: none;
+			border-left: none;
+			border-bottom: 1px solid #222;
+		}
+		.compare-layout :global(.keyboard-list) {
+			max-height: 50vh;
+		}
+	}
 </style>

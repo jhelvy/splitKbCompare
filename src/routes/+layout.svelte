@@ -2,7 +2,19 @@
 	import '../app.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 
+	import { onMount } from 'svelte';
+
 	let { children } = $props();
+
+	// Small-screen notice, shown until dismissed (remembered on this device)
+	let showNotice = $state(false);
+	onMount(() => {
+		showNotice = localStorage.getItem('hideSmallScreenNotice') !== '1';
+	});
+	function dismiss() {
+		showNotice = false;
+		localStorage.setItem('hideSmallScreenNotice', '1');
+	}
 </script>
 
 <svelte:head>
@@ -15,6 +27,12 @@
 
 <div class="app">
 	<Navbar />
+	{#if showNotice}
+		<div class="small-screen">
+			<span>This site works best on a larger screen. On a phone the overlay is small, but true-scale PDFs still print at full size.</span>
+			<button onclick={dismiss} aria-label="Dismiss">×</button>
+		</div>
+	{/if}
 	<main>
 		{@render children()}
 	</main>
@@ -47,5 +65,29 @@
 		color: #555;
 	}
 	footer a { color: #777; }
+	.small-screen { display: none; }
+	@media (max-width: 760px) {
+		.small-screen {
+			display: flex;
+			gap: 0.5rem;
+			align-items: flex-start;
+			padding: 0.5rem 0.75rem;
+			background: #1a1a1a;
+			border-bottom: 1px solid #333;
+			color: #ccc;
+			font-size: 13px;
+			line-height: 1.4;
+		}
+		.small-screen span { flex: 1; }
+		.small-screen button {
+			background: none;
+			border: none;
+			color: #999;
+			font-size: 18px;
+			line-height: 1;
+			cursor: pointer;
+			padding: 0 0.2rem;
+		}
+	}
 	footer a:hover { color: #fff; }
 </style>
