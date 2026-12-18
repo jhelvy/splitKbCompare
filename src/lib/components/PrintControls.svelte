@@ -1,56 +1,49 @@
 <script lang="ts">
-	import { selectedIds, imageCache } from '$lib/stores/compareStore';
-	import { composeOverlay } from '$lib/utils/canvas';
+	import { selectedIds, half } from '$lib/stores/compareStore';
+	import { loadKeyboards } from '$lib/data/keyboards';
+	import { getKeyboardColor } from '$lib/utils/colors';
+	import { buildOverlayPdf } from '$lib/utils/pdf';
+	import type { OverlayItem } from '$lib/utils/overlay';
 
 	let pageSize: 'a4' | 'letter' = 'a4';
-	let pages: 'combined' | 'separate' = 'combined';
-	let half: 'left' | 'right' | 'both' = 'both';
+	let pages: 'current' | 'both' = 'current';
+	let lines: 'color' | 'black' = 'color';
+	let busy = false;
 
-	async function downloadPdf() {
-		if ($selectedIds.length === 0) return;
-
-		// Dynamically import jsPDF to keep bundle lean
-		const { jsPDF } = await import('jspdf');
-
-		const isA4 = pageSize === 'a4';
-		// A4: 210×297mm, Letter: 215.9×279.4mm, landscape
-		const [pw, ph] = isA4 ? [297, 210] : [279.4, 215.9];
-
-		const tmpCanvas = document.createElement('canvas');
-		tmpCanvas.width = 1566;
-		tmpCanvas.height = 1180;
-
-		// Scale bar in scale.png is 295px = 5cm (ticks every 59px), so 1px = 50/295 mm.
-		// Matches the overlays.ai artboard: 1566px across 751.181pt (265.0mm).
-		const mmPerPx = 50 / 295;
-		const imgW = tmpCanvas.width * mmPerPx;  // ~265mm
-		const imgH = tmpCanvas.height * mmPerPx; // ~200mm
-
-		const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: pageSize });
-
-		const halves: Array<'left' | 'right' | 'both'> =
-			pages === 'separate' ? ['left', 'right'] : [half];
-
-		halves.forEach((h, i) => {
-			composeOverlay(tmpCanvas, $selectedIds, $imageCache, { half: h, print: true });
-			const dataUrl = tmpCanvas.toDataURL('image/png');
-			if (i > 0) pdf.addPage([pw, ph], 'landscape');
-			// Center at true scale on the page
-			const xOffset = (pw - imgW) / 2;
-			const yOffset = (ph - imgH) / 2;
-			pdf.addImage(dataUrl, 'PNG', xOffset, yOffset, imgW, imgH);
-		});
-
-		pdf.save(`splitkb-compare-${$selectedIds.join('-')}.pdf`);
-	}
-
-	// Download individual keyboard PDF
-	function individualPdfUrl(id: string): string {
-		return `/images/pdf/${pageSize}/${id}.pdf`;
+	async function downloadPdf(ids: string[], filename: string) {
+		if (ids.length === 0 || busy) return;
+		busy = true;
+		try {
+			const kbs = await loadKeyboards();
+			const names = new Map(kbs.map((kb) => [kb.id, kb.name]));
+			const items: OverlayItem[] = ids.map((id) => ({
+				id,
+				name: names.get(id) ?? id,
+				color: lines === 'black' ? '#000000' : getKeyboardColor($selectedIds.indexOf(id))
+			}));
+			const pdf = await buildOverlayPdf(items, {
+				pageSize,
+				halves: pages === 'both' ? ['right', 'left'] : [$half]
+			});
+			pdf.save(filename);
+		} catch (e) {
+			console.error('PDF export failed', e);
+			alert('Sorry, the PDF could not be built. See the browser console for details.');
+		} finally {
+			busy = false;
+		}
 	}
 </script>
 
 <div class="print-controls">
+	<h4>View</h4>
+	<div class="control-row">
+		<div class="radio-group">
+			<label><input type="radio" bind:group={$half} value="right" /> Right</label>
+			<label><input type="radio" bind:group={$half} value="left" /> Left (mirrored)</label>
+		</div>
+	</div>
+
 	<h4>Print to Scale</h4>
 
 	<div class="control-row">
@@ -62,26 +55,27 @@
 	</div>
 
 	<div class="control-row">
-		<span class="control-label">Overlay pages</span>
-		<div class="radio-group">
-			<label><input type="radio" bind:group={pages} value="combined" /> Combined</label>
-			<label><input type="radio" bind:group={pages} value="separate" /> Separate L/R</label>
+		<span class="control-label">Pages</span>
+		<div class="radio-group stacked">
+			<label><input type="radio" bind:group={pages} value="current" /> Current half</label>
+			<label><input type="radio" bind:group={pages} value="both" /> Both halves</label>
 		</div>
 	</div>
 
-	{#if pages === 'combined'}
 	<div class="control-row">
-		<span class="control-label">Show half</span>
+		<span class="control-label">Lines</span>
 		<div class="radio-group">
-			<label><input type="radio" bind:group={half} value="both" /> Both</label>
-			<label><input type="radio" bind:group={half} value="left" /> Left</label>
-			<label><input type="radio" bind:group={half} value="right" /> Right</label>
+			<label><input type="radio" bind:group={lines} value="color" /> Color</label>
+			<label><input type="radio" bind:group={lines} value="black" /> Black</label>
 		</div>
 	</div>
-	{/if}
 
-	<button class="btn-primary" on:click={downloadPdf} disabled={$selectedIds.length === 0}>
-		Download Overlay PDF
+	<button
+		class="btn-primary"
+		on:click={() => downloadPdf($selectedIds, `splitkb-compare-${$selectedIds.join('-')}.pdf`)}
+		disabled={$selectedIds.length === 0 || busy}
+	>
+		{busy ? 'Building PDF…' : 'Download Overlay PDF'}
 	</button>
 
 	{#if $selectedIds.length > 0}
@@ -90,8 +84,9 @@
 			{#each $selectedIds as id}
 				<div class="pdf-row">
 					<span>{id}</span>
-					<a href={individualPdfUrl(id)} target="_blank" download>A4</a>
-					<a href="/images/pdf/letter/{id}.pdf" target="_blank" download>Letter</a>
+					<button class="link" disabled={busy} on:click={() => downloadPdf([id], `${id}-${pageSize}.pdf`)}>
+						PDF
+					</button>
 				</div>
 			{/each}
 		</div>
@@ -158,6 +153,20 @@
 		padding: 1px 0;
 	}
 	.pdf-row span { flex: 1; }
-	.pdf-row a { color: #999; }
-	.pdf-row a:hover { color: #fff; }
+	.radio-group.stacked {
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+	h4 + .control-row + h4 { margin-top: 0.9rem; }
+	.link {
+		background: none;
+		border: none;
+		padding: 0;
+		color: #999;
+		text-decoration: underline;
+		cursor: pointer;
+		font-size: 13px;
+	}
+	.link:hover:not(:disabled) { color: #fff; }
+	.link:disabled { opacity: 0.4; cursor: not-allowed; }
 </style>

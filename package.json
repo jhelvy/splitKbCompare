@@ -24,6 +24,7 @@
 	},
 	"dependencies": {
 		"@sveltejs/adapter-static": "^3.0.10",
-		"jspdf": "^4.2.0"
+		"jspdf": "^4.2.0",
+		"svg2pdf.js": "^2.9.0"
 	}
 }

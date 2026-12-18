@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import FilterPanel from '$lib/components/FilterPanel.svelte';
 	import KeyboardList from '$lib/components/KeyboardList.svelte';
-	import CanvasOverlay from '$lib/components/CanvasOverlay.svelte';
+	import SvgOverlay from '$lib/components/SvgOverlay.svelte';
 	import PrintControls from '$lib/components/PrintControls.svelte';
 	import { loadKeyboards } from '$lib/data/keyboards';
 	import { selectedIds, filterState, sortBy } from '$lib/stores/compareStore';
@@ -43,7 +43,7 @@
 <div class="compare-layout">
 	<FilterPanel />
 	<KeyboardList keyboards={filteredKeyboards} />
-	<CanvasOverlay />
+	<SvgOverlay />
 	<PrintControls />
 </div>
 

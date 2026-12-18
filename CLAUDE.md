@@ -1,13 +1,14 @@
 # splitKbCompare-static
 
-A fully static SvelteKit port of the [splitKbCompare](https://github.com/jhelvy/splitKbCompare) R Shiny app. Compares split ergonomic keyboard layouts at true scale with no server required — all image processing happens in the browser via the Canvas API.
+A fully static SvelteKit port of the [splitKbCompare](https://github.com/jhelvy/splitKbCompare) R Shiny app. Compares split ergonomic keyboard layouts at true scale with no server required. Keyboards are vector SVGs in millimetres, overlaid in the browser and exported to vector PDF.
 
 ## Tech Stack
 
 - **SvelteKit** + **TypeScript** — app framework
 - **@sveltejs/adapter-static** — outputs pure static files (deployable to GitHub Pages, Netlify, etc.)
-- **Canvas API** — image colorization and compositing (replaces R's `magick` library)
-- **jsPDF** — overlay PDF export
+- **Inline SVG** — keyboard overlay (replaces R's `magick` compositing)
+- **jsPDF + svg2pdf.js** — true-scale vector PDF export
+- **svgo** (dev) — normalizes the Illustrator export into the site's SVGs
 - No backend, no R, no server
 
 ## Folder Structure
@@ -20,7 +21,7 @@ splitKbCompare-static/
 │   ├── routes/
 │   │   ├── +layout.svelte             # Navbar + footer wrapper for all pages
 │   │   ├── +page.svelte               # Root: redirects to /compare
-│   │   ├── compare/+page.svelte       # Main page: filters + keyboard list + canvas + print
+│   │   ├── compare/+page.svelte       # Main page: filters + keyboard list + overlay + print
 │   │   ├── keyboards/+page.svelte     # Sortable/searchable data table
 │   │   └── about/+page.svelte         # Static about content
 │   └── lib/
@@ -28,27 +29,29 @@ splitKbCompare-static/
 │       │   ├── Navbar.svelte           # Top nav (Compare / Keyboards / About)
 │       │   ├── FilterPanel.svelte      # Sidebar filters (range sliders + checkboxes)
 │       │   ├── KeyboardList.svelte     # Checkbox list with color dots, sort, select-all
-│       │   ├── CanvasOverlay.svelte    # Canvas element + image pre-loading
-│       │   ├── PrintControls.svelte    # PDF export (overlay via jsPDF + individual links)
+│       │   ├── SvgOverlay.svelte       # Inline SVG overlay of the selected keyboards
+│       │   ├── PrintControls.svelte    # Right/left view toggle + PDF export (overlay + individual)
 │       │   └── KeyboardsTable.svelte   # Click-to-sort table with search
 │       ├── data/
 │       │   └── keyboards.ts            # Keyboard type + CSV parser + loadKeyboards()
 │       ├── stores/
-│       │   └── compareStore.ts         # selectedIds, filterState, sortBy, imageCache
+│       │   └── compareStore.ts         # selectedIds, filterState, sortBy, half
 │       └── utils/
 │           ├── colors.ts               # 20-color PALETTE array; getKeyboardColor(index)
 │           ├── filters.ts              # FilterState type, filterKeyboards(), sortKeyboards()
-│           └── canvas.ts               # loadImage(), loadAllImages(), colorizeImage(), composeOverlay()
+│           ├── overlay.ts              # loadKeyboardSvg(s)(), buildOverlaySvg(), FRAME
+│           └── pdf.ts                  # buildOverlayPdf(): true-scale vector PDF
 ├── static/
-│   ├── data/keyboards.csv              # Keyboard database (62 active rows, 25 columns)
+│   ├── data/keyboards.csv              # Keyboard database (63 active rows)
 │   └── images/
-│       ├── png/                        # Keyboard layout PNGs (white line art on transparent bg)
-│       │   ├── scale.png               # Scale bar overlay (always drawn first, white)
-│       │   ├── border.png              # Border overlay (always drawn last, white)
-│       │   └── {id}.png                # One per keyboard (66 total)
-│       └── pdf/
+│       ├── svg/{id}.svg                # Keyboard drawings (generated: npm run svgs)
+│       └── pdf/                        # Old pre-generated PDFs, still linked from /keyboards
 │           ├── a4/{id}.pdf             # Pre-generated A4 PDFs (66 files)
 │           └── letter/{id}.pdf         # Pre-generated Letter PDFs (66 files)
+├── scripts/
+│   ├── illustrator/export-layers.jsx   # Illustrator: export each keyboard group in overlays.ai
+│   └── normalize-svgs.mjs              # npm run svgs: source/ai-export -> static/images/svg
+├── source/ai-export/                   # Raw Illustrator export (svg/*.svg + manifest.json)
 ├── svelte.config.js                    # adapter-static, fallback: '404.html'
 ├── package.json
 └── tsconfig.json
@@ -58,34 +61,33 @@ splitKbCompare-static/
 
 1. **Filter** — `FilterPanel` updates `filterState` store; `filterKeyboards()` in `filters.ts` applies range, one-var, and multi-var filters (AND'd together, matching R logic)
 2. **Select** — `KeyboardList` toggles keyboard IDs in `selectedIds` store; color dots use `getKeyboardColor(index)` from the 20-color palette
-3. **Overlay** — `CanvasOverlay` pre-loads all PNGs on mount into `imageCache`; `composeOverlay()` in `canvas.ts` draws: black bg → scale (white) → each keyboard (colorized) → border (white)
+3. **Overlay** — `SvgOverlay` fetches `/images/svg/{id}.svg` for the selected keyboards (cached) and renders `buildOverlaySvg()` from `overlay.ts`: each keyboard is a `<g>` coloured via `color`/`currentColor`, mirrored with `scale(-1 1)` for the left half, plus a legend and a 5 cm scale bar
 4. **URL bookmarking** — `/compare` reads `?keyboards=id1;id2` on load and writes it on selection change via `goto()`
-5. **Print** — overlay PDF uses `canvas.toDataURL` + jsPDF; individual PDFs link directly to `static/images/pdf/`
+5. **Print** — `buildOverlayPdf()` renders the same SVG (print mode) with svg2pdf.js, frame 265×200 mm centred on a landscape A4/Letter page at true scale; individual PDFs use the same function with one keyboard
 
-## Canvas Compositing
+## Keyboard SVG Convention
 
-Mirrors R's `image_colorize(opacity=100) + image_mosaic()`:
+Every `static/images/svg/{id}.svg` follows one convention, so drawings from any source overlay without per-keyboard alignment:
 
-```typescript
-// colorizeImage: replaces all non-transparent pixels with a solid color
-ctx.drawImage(img, 0, 0);
-ctx.globalCompositeOperation = 'source-atop';
-ctx.fillStyle = color;
-ctx.fillRect(0, 0, w, h);
+- Units are millimetres; `width`/`height` in mm, so the file opens at true size
+- Origin (0, 0) is the centre of the **right-half J key** (the `+` crosshair in overlays.ai)
+- Right half only; the left half is drawn by mirroring about x = 0
+- Line art only: no labels, no colours. `stroke="currentColor"`; solid marks (e.g. "R" encoder marks) use `fill="currentColor"`; light background fills are dropped
+- Ids inside a file are prefixed with the keyboard id (safe to inline several together)
 
-// composeOverlay order:
-// 1. Fill black
-// 2. Draw scale.png colorized #FFFFFF
-// 3. For each selected keyboard: colorize with palette color, draw source-over
-// 4. Draw border.png colorized #FFFFFF on top
-// Optional: ctx.scale(-1,1) + translate for right-half mirror
-```
+`FRAME` in `overlay.ts` (x −104…161, y −83…117 mm) is the visible area; all current keyboards fit inside it.
+
+## Regenerating SVGs from overlays.ai
+
+1. Open `overlays.ai` (in the original splitKbCompare repo, `images/overlays.ai`) in Illustrator. Each keyboard is a group in layer `main`, aligned on the shared `+` crosshair, with its name label and leader line as separate objects
+2. File > Scripts > Other Script… → `scripts/illustrator/export-layers.jsx` (writes `source/ai-export/`; the .ai is not modified)
+3. `npm run svgs` — converts to the convention above and reports CSV/SVG mismatches
 
 ## keyboards.csv Schema
 
 | Column | Description |
 |--------|-------------|
-| `id` | Unique ID (matches PNG filename) |
+| `id` | Unique ID (matches `static/images/svg/{id}.svg`) |
 | `name` | Display name |
 | `include` | 1 = active, 0 = archived |
 | `nKeysMin`, `nKeysMax` | Key count range |
@@ -103,12 +105,11 @@ ctx.fillRect(0, 0, w, h);
 ## Adding a New Keyboard
 
 1. Add a row to `static/data/keyboards.csv` with `include = 1`
-2. Add `static/images/png/{id}.png` — white line art on transparent background
-3. Add `static/images/pdf/a4/{id}.pdf` and `static/images/pdf/letter/{id}.pdf`
+2. Add `static/images/svg/{id}.svg` following the convention above (today: add a group to overlays.ai and regenerate; planned: an in-browser `/add` page that aligns an uploaded SVG from two clicks on the J and K keys)
 
 ## Color Palette
 
-Defined in `src/lib/utils/colors.ts`. Index 0 (`#FFFFFF`) is reserved for scale/border overlays. Keyboard colors start at index 1 and wrap around modulo 19.
+Defined in `src/lib/utils/colors.ts`. Index 0 (`#FFFFFF`) is unused by keyboards. Keyboard colors start at index 1 and wrap around modulo 19.
 
 ## Build & Deploy
 
