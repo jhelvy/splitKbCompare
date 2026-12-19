@@ -1,3 +1,5 @@
+import { asset } from '$app/paths';
+
 export interface Keyboard {
 	id: string;
 	name: string;
@@ -23,8 +25,6 @@ export interface Keyboard {
 	openSource: number;
 	url_source: string;
 	url_store: string;
-	pdf_path_a4: string;
-	pdf_path_letter: string;
 }
 
 function parseCSV(text: string): Keyboard[] {
@@ -84,9 +84,7 @@ function parseCSV(text: string): Keyboard[] {
 				chocSpacing: num('chocSpacing'),
 				openSource: num('openSource'),
 				url_source: obj.url_source === 'NA' ? '' : (obj.url_source ?? ''),
-				url_store: obj.url_store === 'NA' ? '' : (obj.url_store ?? ''),
-				pdf_path_a4: obj.pdf_path_a4 ?? '',
-				pdf_path_letter: obj.pdf_path_letter ?? ''
+				url_store: obj.url_store === 'NA' ? '' : (obj.url_store ?? '')
 			};
 
 			kb.nameKeys =
@@ -103,7 +101,7 @@ let _keyboards: Keyboard[] | null = null;
 
 export async function loadKeyboards(): Promise<Keyboard[]> {
 	if (_keyboards) return _keyboards;
-	const res = await fetch('/data/keyboards.csv');
+	const res = await fetch(asset('/data/keyboards.csv'));
 	const text = await res.text();
 	_keyboards = parseCSV(text);
 	return _keyboards;

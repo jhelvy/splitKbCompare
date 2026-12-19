@@ -19,8 +19,9 @@ splitKbCompare-static/
 │   ├── app.css                         # Global dark theme styles (Exo font, #000 bg, #999 text)
 │   ├── app.html                        # HTML shell
 │   ├── routes/
-│   │   ├── +layout.svelte             # Navbar + footer wrapper for all pages
-│   │   ├── +page.svelte               # Root: redirects to /compare
+│   │   ├── +layout.svelte             # Navbar + footer wrapper + small-screen notice
+│   │   ├── +layout.ts                 # prerender = true (every page is static HTML)
+│   │   ├── +page.ts                   # Root: prerendered redirect to /compare
 │   │   ├── compare/+page.svelte       # Main page: filters + keyboard list + overlay + print
 │   │   ├── keyboards/+page.svelte     # Sortable/searchable data table
 │   │   ├── add/+page.svelte           # Add a keyboard: upload SVG, click J/K, download SVG + CSV row
@@ -47,16 +48,20 @@ splitKbCompare-static/
 │           └── pdf.ts                  # buildOverlayPdf(): true-scale vector PDF
 ├── static/
 │   ├── data/keyboards.csv              # Keyboard database (63 active rows)
-│   └── images/
-│       ├── svg/{id}.svg                # Keyboard drawings (generated: npm run svgs)
-│       └── pdf/                        # Old pre-generated PDFs, still linked from /keyboards
-│           ├── a4/{id}.pdf             # Pre-generated A4 PDFs (66 files)
-│           └── letter/{id}.pdf         # Pre-generated Letter PDFs (66 files)
+│   ├── favicon.svg                     # Site icon (also the navbar logo)
+│   └── images/svg/{id}.svg             # Keyboard drawings (generated: npm run svgs, or from /add)
 ├── scripts/
 │   ├── illustrator/export-layers.jsx   # Illustrator: export each keyboard group in overlays.ai
 │   └── normalize-svgs.mjs              # npm run svgs: source/ai-export -> static/images/svg
-├── source/ai-export/                   # Raw Illustrator export (svg/*.svg + manifest.json)
-├── svelte.config.js                    # adapter-static, fallback: '404.html'
+├── source/
+│   ├── overlays.ai                     # Illustrator master of all drawings (after the repo merge, see DEPLOY.md)
+│   ├── raw/                            # Original source drawings per keyboard (after the repo merge)
+│   └── ai-export/                      # Raw Illustrator export (svg/*.svg + manifest.json)
+├── .github/
+│   ├── workflows/deploy.yml            # Build + publish to GitHub Pages on push
+│   └── ISSUE_TEMPLATE/add-keyboard.md  # Points people to the /add page
+├── DEPLOY.md                           # Plan for replacing the R Shiny app in jhelvy/splitKbCompare
+├── svelte.config.js                    # adapter-static, fallback: '404.html', paths.base from BASE_PATH
 ├── package.json
 └── tsconfig.json
 ```
@@ -84,7 +89,7 @@ Every `static/images/svg/{id}.svg` follows one convention, so drawings from any 
 
 ## Regenerating SVGs from overlays.ai
 
-1. Open `overlays.ai` (in the original splitKbCompare repo, `images/overlays.ai`) in Illustrator. Each keyboard is a group in layer `main`, aligned on the shared `+` crosshair, with its name label and leader line as separate objects
+1. Open `source/overlays.ai` in Illustrator (until the repo merge it is `images/overlays.ai` in jhelvy/splitKbCompare). Each keyboard is a group in layer `main`, aligned on the shared `+` crosshair, with its name label and leader line as separate objects
 2. File > Scripts > Other Script… → `scripts/illustrator/export-layers.jsx` (writes `source/ai-export/`; the .ai is not modified)
 3. `npm run svgs` — converts to the convention above and reports CSV/SVG mismatches
 
@@ -105,7 +110,6 @@ Every `static/images/svg/{id}.svg` follows one convention, so drawings from any 
 | `diy`, `prebuilt` | Availability |
 | `openSource` | Open source flag |
 | `url_source`, `url_store` | External links (`NA` = empty) |
-| `pdf_path_a4`, `pdf_path_letter` | Paths like `/pdf/a4/{id}.pdf` |
 
 ## Adding a New Keyboard
 
@@ -132,4 +136,6 @@ npm run build     # outputs static site to build/
 npm run preview   # preview the build locally
 ```
 
-The `build/` directory is pure static files — deploy anywhere (GitHub Pages, Netlify, etc.). For GitHub Pages with a non-root base path, set `kit.paths.base` in `svelte.config.js`.
+The `build/` directory is pure static files, every page prerendered. GitHub Pages serves it under the repo name, so the deploy workflow builds with `BASE_PATH=/<repo>` (read into `kit.paths.base`); local dev and preview use the root. In code, never hard-code root paths: use `asset('/data/…')` for files in `static/` and `resolve('/compare')` for routes (both from `$app/paths`).
+
+`.github/workflows/deploy.yml` runs `npm run check` and `npm run build` on every push to `main`/`master` and publishes with `actions/deploy-pages` (repo setting: Pages source = GitHub Actions). See `DEPLOY.md` for the one-time move into jhelvy/splitKbCompare.

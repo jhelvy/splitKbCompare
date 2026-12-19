@@ -4,6 +4,7 @@
 // share one coordinate system: millimetres, origin at the centre of the
 // right-half J key, right half drawn as-is. The left half is a mirror about x = 0.
 
+import { asset } from '$app/paths';
 import { keyboardMask, layoutLabels, type Label, type LabelInput, type Rect } from './labels';
 
 export type Half = 'right' | 'left';
@@ -40,7 +41,7 @@ const cache = new Map<string, Promise<string | null>>();
 export function loadKeyboardSvg(id: string): Promise<string | null> {
 	let p = cache.get(id);
 	if (!p) {
-		p = fetch(`/images/svg/${id}.svg`)
+		p = fetch(asset(`/images/svg/${id}.svg`))
 			.then((res) => (res.ok ? res.text() : null))
 			.then((text) => {
 				if (!text) return null;

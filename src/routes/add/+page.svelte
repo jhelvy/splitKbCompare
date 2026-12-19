@@ -2,6 +2,7 @@
 	// Add a keyboard: upload any SVG drawing, click the J and K keys, and get a file
 	// in the site's convention (mm, J-key origin) plus its keyboards.csv row.
 	import { onMount } from 'svelte';
+	import { asset } from '$app/paths';
 	import SvgPicker from '$lib/components/SvgPicker.svelte';
 	import {
 		parseUpload,
@@ -24,7 +25,7 @@
 	import { loadKeyboards, type Keyboard } from '$lib/data/keyboards';
 	import { getKeyboardColor } from '$lib/utils/colors';
 
-	const REPO = 'jhelvy/splitKbCompare-static';
+	const REPO = 'jhelvy/splitKbCompare';
 	const PREVIEW_ID = '__new';
 	const PITCH = { mx: 19.05, choc: 18 } as const;
 
@@ -108,7 +109,7 @@
 	onMount(async () => {
 		const [kbs, text] = await Promise.all([
 			loadKeyboards(),
-			fetch('/data/keyboards.csv').then((r) => r.text())
+			fetch(asset('/data/keyboards.csv')).then((r) => r.text())
 		]);
 		keyboards = [...kbs].sort((a, b) => a.name.localeCompare(b.name));
 		const lines = text.trim().split(/\r?\n/);
@@ -282,6 +283,7 @@
 		scaleMode === 'file' && kMm && !nearPitch(Math.abs(kMm.x)) ? Math.abs(kMm.x) : null;
 	const nearPitch = (dx: number) => Object.values(PITCH).some((p) => Math.abs(dx - p) / p < 0.03);
 	$: idClash = id && existingIds.has(id);
+	$: missingKeys = meta.nKeysMin === '' || meta.nKeysMax === '' || meta.nKeysMin == null || meta.nKeysMax == null;
 
 	// ---- Export ----
 
@@ -295,8 +297,6 @@
 			include: 1,
 			url_source: m.url_source || 'NA',
 			url_store: m.url_store || 'NA',
-			pdf_path_a4: '',
-			pdf_path_letter: ''
 		};
 		return header
 			.map((h) => {
@@ -316,18 +316,13 @@
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
 
-	let copied = false;
-	async function copyRow() {
-		await navigator.clipboard.writeText(csvRow);
-		copied = true;
-		setTimeout(() => (copied = false), 1500);
-	}
-
 	$: issueUrl =
-		`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Add keyboard: ${name || outId}`)}` +
-		`&body=${encodeURIComponent(issueBody(csvRow))}`;
+		`https://github.com/${REPO}/issues/new?labels=${encodeURIComponent('add keyboard')}` +
+		`&title=${encodeURIComponent(`Add keyboard: ${name || outId}`)}` +
+		`&body=${encodeURIComponent(issueBody(csvRow, placement, scaleMode, pitch, flip, outlineFills, trimOn, trimX, fileName))}`;
 
-	function issueBody(row: string) {
+	// Arguments after `row` are listed so Svelte rebuilds the link when they change
+	function issueBody(row: string, ..._deps: unknown[]) {
 		const how = placement
 			? `J = (${round(placement.j.x, 2)}, ${round(placement.j.y, 2)}), K = (${round(placement.k.x, 2)}, ` +
 				`${round(placement.k.y, 2)}) in source units; rotation ${placement.rotation}°; ` +
@@ -458,6 +453,7 @@
 				/>
 			</label>
 			{#if idClash}<p class="warn">“{id}” is already in keyboards.csv.</p>{/if}
+			{#if missingKeys}<p class="warn">Fill in the key counts (the filters use them).</p>{/if}
 			<div class="grid3">
 				<label class="field">Keys min <input type="number" bind:value={meta.nKeysMin} /></label>
 				<label class="field">Keys max <input type="number" bind:value={meta.nKeysMax} /></label>
@@ -489,20 +485,18 @@
 
 		<section class:off={!result}>
 			<h4>5. Send it</h4>
-			<div class="row">
-				<button class="btn primary" on:click={download} disabled={!result}>Download {outId}.svg</button>
-			</div>
-			<textarea readonly rows="3">{csvRow}</textarea>
-			<div class="row">
-				<button class="btn" on:click={copyRow} disabled={!csvHeader.length}>
-					{copied ? 'Copied' : 'Copy CSV row'}
-				</button>
-				<a class="btn" href={issueUrl} target="_blank" rel="noopener" class:disabled={!result}>Open a GitHub issue</a>
-			</div>
-			<p class="hint">
-				The issue is prefilled with the CSV row. Attach the downloaded SVG to it (zip it if GitHub refuses the
-				file type). Or add both files yourself and open a pull request.
-			</p>
+			<ol class="send">
+				<li>
+					<button class="btn primary" on:click={download} disabled={!result}>Download {outId}.svg</button>
+				</li>
+				<li>
+					<a class="btn primary" href={issueUrl} target="_blank" rel="noopener" class:disabled={!result}
+						>Open a GitHub issue</a
+					>
+					<span class="hint">A new tab opens with the keyboard's details already filled in. You need a GitHub account.</span>
+				</li>
+				<li>Drag the downloaded <code>{outId}.svg</code> into the issue's text box, then click <b>Create</b>.</li>
+			</ol>
 		</section>
 	</aside>
 
@@ -619,7 +613,7 @@
 	.radios label { display: flex; gap: 0.35rem; align-items: center; }
 	input.num { width: 64px; }
 	input.slider { flex: 1; min-width: 80px; accent-color: #999; padding: 0; border: none; }
-	input, select, textarea {
+	input, select {
 		background: #000;
 		border: 1px solid #444;
 		color: #ddd;
@@ -633,7 +627,11 @@
 	.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
 	.grid3 input { width: 100%; }
 	.flags { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; margin: 0.4rem 0; }
-	textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; font-size: 11px; }
+	.send { margin: 0.3rem 0; padding-left: 1.2rem; color: #ccc; line-height: 1.4; }
+	.send li { margin: 0.5rem 0; }
+	.send li::marker { color: #777; }
+	.send .hint { display: block; }
+	.send code { color: #fff; }
 
 	.panes {
 		flex: 1;

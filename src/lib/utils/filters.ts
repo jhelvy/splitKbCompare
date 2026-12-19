@@ -57,7 +57,7 @@ export function filterKeyboards(keyboards: Keyboard[], filter: FilterState): Key
 		// Multi-var filters: ALL selected columns must equal 1
 		const allSwitchCols = [...filter.switchType, ...filter.availability];
 		for (const col of allSwitchCols) {
-			if ((kb as Record<string, unknown>)[col] !== 1) return false;
+			if ((kb as unknown as Record<string, unknown>)[col] !== 1) return false;
 		}
 
 		return true;

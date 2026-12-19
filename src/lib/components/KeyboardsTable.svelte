@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { Keyboard } from '$lib/data/keyboards';
 
 	export let keyboards: Keyboard[] = [];
@@ -69,7 +70,7 @@
 					<th>Choc V1?</th>
 					<th>Choc V2?</th>
 					<th>Links</th>
-					<th>PDF</th>
+					<th></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -102,12 +103,7 @@
 							{/if}
 						</td>
 						<td class="links-cell">
-							{#if kb.pdf_path_a4}
-								<a href="/images{kb.pdf_path_a4}" target="_blank" title="A4 PDF">A4</a>
-							{/if}
-							{#if kb.pdf_path_letter}
-								<a href="/images{kb.pdf_path_letter}" target="_blank" title="Letter PDF">Ltr</a>
-							{/if}
+							<a href="{resolve('/compare')}?keyboards={kb.id}" title="Show in the overlay, with PDF export">Compare</a>
 						</td>
 					</tr>
 				{/each}

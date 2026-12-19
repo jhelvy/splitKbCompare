@@ -1,17 +1,18 @@
 <script lang="ts">
 	import { page } from '$app/stores';
+	import { asset, resolve } from '$app/paths';
 
 	const links = [
-		{ href: '/compare', label: 'Compare' },
-		{ href: '/keyboards', label: 'Keyboards' },
-		{ href: '/add', label: 'Add' },
-		{ href: '/about', label: 'About' }
+		{ href: resolve('/compare'), label: 'Compare' },
+		{ href: resolve('/keyboards'), label: 'Keyboards' },
+		{ href: resolve('/add'), label: 'Add' },
+		{ href: resolve('/about'), label: 'About' }
 	];
 </script>
 
 <nav class="navbar">
-	<a class="brand" href="/compare">
-		<img src="/favicon.png" alt="" class="brand-icon" />
+	<a class="brand" href={resolve('/compare')}>
+		<img src={asset('/favicon.svg')} alt="" class="brand-icon" />
 		<span>Split Keyboard Compare</span>
 	</a>
 	<ul class="nav-links">
