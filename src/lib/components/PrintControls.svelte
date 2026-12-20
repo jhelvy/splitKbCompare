@@ -4,6 +4,7 @@
 	import { getKeyboardColor } from '$lib/utils/colors';
 	import { buildOverlayPdf } from '$lib/utils/pdf';
 	import type { OverlayItem } from '$lib/utils/overlay';
+	import { trackEvent } from '$lib/utils/analytics';
 
 	let pageSize: 'a4' | 'letter' = 'a4';
 	let pages: 'current' | 'both' = 'current';
@@ -26,6 +27,7 @@
 				halves: pages === 'both' ? ['right', 'left'] : [$half]
 			});
 			pdf.save(filename);
+			trackEvent(ids.length > 1 ? 'pdf-overlay' : 'pdf-single', ids.join(', '));
 		} catch (e) {
 			console.error('PDF export failed', e);
 			alert('Sorry, the PDF could not be built. See the browser console for details.');

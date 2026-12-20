@@ -3,6 +3,7 @@
 	// in the site's convention (mm, J-key origin) plus its keyboards.csv row.
 	import { onMount } from 'svelte';
 	import { asset } from '$app/paths';
+	import { trackEvent } from '$lib/utils/analytics';
 	import SvgPicker from '$lib/components/SvgPicker.svelte';
 	import {
 		parseUpload,
@@ -313,6 +314,7 @@
 		a.href = url;
 		a.download = `${outId}.svg`;
 		a.click();
+		trackEvent('add-download-svg', outId);
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
 
@@ -491,7 +493,7 @@
 				</li>
 				<li>
 					<a class="btn primary" href={issueUrl} target="_blank" rel="noopener" class:disabled={!result}
-						>Open a GitHub issue</a
+						on:click={() => trackEvent('add-open-issue', outId)}>Open a GitHub issue</a
 					>
 					<span class="hint">A new tab opens with the keyboard's details already filled in. You need a GitHub account.</span>
 				</li>

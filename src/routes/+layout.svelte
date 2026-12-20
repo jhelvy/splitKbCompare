@@ -3,6 +3,8 @@
 	import Navbar from '$lib/components/Navbar.svelte';
 
 	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { trackPage } from '$lib/utils/analytics';
 
 	let { children } = $props();
 
@@ -10,6 +12,12 @@
 	let showNotice = $state(false);
 	onMount(() => {
 		showNotice = localStorage.getItem('hideSmallScreenNotice') !== '1';
+	});
+	// One page view per page; changing the ?keyboards= selection is not a new view
+	afterNavigate(({ from, to, type }) => {
+		if (!to || (type !== 'enter' && from?.url.pathname === to.url.pathname)) return;
+		if (to.route.id === '/') return; // the root only redirects to /compare
+		trackPage(to.url.pathname);
 	});
 	function dismiss() {
 		showNotice = false;

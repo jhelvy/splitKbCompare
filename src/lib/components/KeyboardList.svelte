@@ -1,11 +1,14 @@
 <script lang="ts">
 	import type { Keyboard } from '$lib/data/keyboards';
 	import { selectedIds, sortBy } from '$lib/stores/compareStore';
+	import { trackEvent } from '$lib/utils/analytics';
 	import { getKeyboardColor } from '$lib/utils/colors';
 
 	export let keyboards: Keyboard[] = [];
 
 	function toggle(id: string) {
+		// Keyboard popularity: count ticks only (not "All" or bookmarked URLs)
+		if (!$selectedIds.includes(id)) trackEvent(`select/${id}`);
 		selectedIds.update((ids) =>
 			ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
 		);
