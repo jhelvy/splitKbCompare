@@ -134,6 +134,7 @@ Defined in `src/lib/utils/colors.ts`. Index 0 (`#FFFFFF`) is unused by keyboards
 npm run dev       # dev server at localhost:5173
 npm run build     # outputs static site to build/
 npm run preview   # preview the build locally
+npm run social-card  # redraw static/social-card.png (link preview image) from the keyboard SVGs
 ```
 
 The `build/` directory is pure static files, every page prerendered. GitHub Pages serves it under the repo name, so the deploy workflow builds with `BASE_PATH=/<repo>` (read into `kit.paths.base`); local dev and preview use the root. In code, never hard-code root paths: use `asset('/data/…')` for files in `static/` and `resolve('/compare')` for routes (both from `$app/paths`).

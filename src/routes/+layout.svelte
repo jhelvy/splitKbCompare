@@ -8,6 +8,13 @@
 
 	let { children } = $props();
 
+	// Link previews on social media need absolute URLs, so the live site is spelled out
+	// (card image: npm run social-card)
+	const SITE = 'https://jhelvy.github.io/splitKbCompare';
+	const title = 'Split Keyboard Compare';
+	const description =
+		'Compare split ergonomic keyboards at true scale. Overlay 60+ layouts, print 1:1 PDFs, and add your own.';
+
 	// Small-screen notice, shown until dismissed (remembered on this device)
 	let showNotice = $state(false);
 	onMount(() => {
@@ -26,8 +33,18 @@
 </script>
 
 <svelte:head>
-	<title>Split Keyboard Compare</title>
-	<meta name="description" content="Compare split ergonomic keyboard layouts at true scale" />
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content={title} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={`${SITE}/compare`} />
+	<meta property="og:image" content={`${SITE}/social-card.png`} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Four split keyboards (Moonlander, Kyria, Sofle, Corne) overlaid at true scale" />
+	<meta name="twitter:card" content="summary_large_image" />
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 	<link href="https://fonts.googleapis.com/css2?family=Exo:wght@400;600&display=swap" rel="stylesheet" />
